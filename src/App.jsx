@@ -2,11 +2,13 @@ import { ReactFlow, MiniMap, Controls, Background } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import NumberNode from './components/NumberNode'
 import OperatorNode from './components/OperatorNode'
+import ChartNode from './components/ChartNode'
 import { useCalculatorFlow } from './hooks/useCalculatorFlow'
 
 const nodeTypes = {
   numberNode: NumberNode,
   operatorNode: OperatorNode,
+  chartNode: ChartNode,
 }
 
 function App() {
@@ -18,6 +20,7 @@ function App() {
     onConnect,
     addNumberNode,
     addOperatorNode,
+    addChartNode,
   } = useCalculatorFlow()
 
   return (
@@ -36,6 +39,12 @@ function App() {
             className="bg-white text-purple-600 px-4 py-2 rounded-lg font-semibold hover:bg-blue-50 transition-colors"
           >
             + Add Operator
+          </button>
+          <button
+            onClick={addChartNode}
+            className="bg-white text-green-600 px-4 py-2 rounded-lg font-semibold hover:bg-blue-50 transition-colors"
+          >
+            + Add Chart
           </button>
         </div>
       </div>

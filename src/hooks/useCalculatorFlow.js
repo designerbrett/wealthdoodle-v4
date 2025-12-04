@@ -35,6 +35,41 @@ const getInputValues = (node, edges, nodes) => {
   })
 }
 
+const getChartInputData = (node, edges, nodes) => {
+  const inputEdges = edges.filter((edge) => edge.target === node.id)
+
+  // Sort by target handle to maintain consistent order
+  const sortedEdges = inputEdges.sort((a, b) => {
+    const aHandle = parseInt(a.targetHandle?.split('-')[1] || '0')
+    const bHandle = parseInt(b.targetHandle?.split('-')[1] || '0')
+    return aHandle - bHandle
+  })
+
+  const values = []
+  const labels = []
+
+  sortedEdges.forEach((edge) => {
+    const sourceNode = nodes.find((n) => n.id === edge.source)
+    if (sourceNode) {
+      let value = 0
+      let nodeLabel = 'Value'
+
+      if (sourceNode.type === 'numberNode') {
+        value = sourceNode.data.value || 0
+        nodeLabel = sourceNode.data.label || 'Number'
+      } else if (sourceNode.type === 'operatorNode') {
+        value = sourceNode.data.result || 0
+        nodeLabel = sourceNode.data.label || 'Operator'
+      }
+
+      values.push(value)
+      labels.push(nodeLabel)
+    }
+  })
+
+  return { values, labels }
+}
+
 export const useCalculatorFlow = () => {
   const [nodes, setNodes, onNodesChange] = useNodesState([])
   const [edges, setEdges, onEdgesChange] = useEdgesState([])
@@ -44,22 +79,33 @@ export const useCalculatorFlow = () => {
     [setEdges],
   )
 
-  // Calculate operator node results based on connections
+  // Calculate operator node results and update chart data based on connections
   useEffect(() => {
     setNodes((nds) => {
       const updatedNodes = nds.map((node) => {
-        if (node.type !== 'operatorNode') {
-          return node
-        }
+        if (node.type === 'operatorNode') {
+          const inputValues = getInputValues(node, edges, nds)
+          const result = calculateOperatorResult(node.data.operator, inputValues)
 
-        const inputValues = getInputValues(node, edges, nds)
-        const result = calculateOperatorResult(node.data.operator, inputValues)
+          // Only update if result changed
+          if (node.data.result !== result) {
+            return {
+              ...node,
+              data: { ...node.data, result },
+            }
+          }
+        } else if (node.type === 'chartNode') {
+          const { values, labels } = getChartInputData(node, edges, nds)
 
-        // Only update if result changed
-        if (node.data.result !== result) {
-          return {
-            ...node,
-            data: { ...node.data, result },
+          // Only update if data changed
+          const valuesChanged = JSON.stringify(node.data.inputValues) !== JSON.stringify(values)
+          const labelsChanged = JSON.stringify(node.data.inputLabels) !== JSON.stringify(labels)
+
+          if (valuesChanged || labelsChanged) {
+            return {
+              ...node,
+              data: { ...node.data, inputValues: values, inputLabels: labels },
+            }
           }
         }
 
@@ -88,6 +134,13 @@ export const useCalculatorFlow = () => {
             )
           )
         },
+        onLabelChange: (label) => {
+          setNodes((nds) =>
+            nds.map((n) =>
+              n.id === nodeId ? { ...n, data: { ...n.data, label } } : n
+            )
+          )
+        },
       },
     }
     setNodes((nds) => [...nds, newNode])
@@ -109,6 +162,43 @@ export const useCalculatorFlow = () => {
             )
           )
         },
+        onLabelChange: (label) => {
+          setNodes((nds) =>
+            nds.map((n) =>
+              n.id === nodeId ? { ...n, data: { ...n.data, label } } : n
+            )
+          )
+        },
+      },
+    }
+    setNodes((nds) => [...nds, newNode])
+  }, [setNodes])
+
+  const addChartNode = useCallback(() => {
+    const nodeId = `${Date.now()}`
+    const newNode = {
+      id: nodeId,
+      type: 'chartNode',
+      position: { x: Math.random() * 400, y: Math.random() * 400 },
+      data: {
+        label: 'Chart',
+        chartType: 'line',
+        inputValues: [],
+        inputLabels: [],
+        onChartTypeChange: (chartType) => {
+          setNodes((nds) =>
+            nds.map((n) =>
+              n.id === nodeId ? { ...n, data: { ...n.data, chartType } } : n
+            )
+          )
+        },
+        onLabelChange: (label) => {
+          setNodes((nds) =>
+            nds.map((n) =>
+              n.id === nodeId ? { ...n, data: { ...n.data, label } } : n
+            )
+          )
+        },
       },
     }
     setNodes((nds) => [...nds, newNode])
@@ -122,5 +212,6 @@ export const useCalculatorFlow = () => {
     onConnect,
     addNumberNode,
     addOperatorNode,
+    addChartNode,
   }
 }
