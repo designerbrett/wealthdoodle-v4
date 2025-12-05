@@ -25,7 +25,7 @@ function NumberNode({ data, isConnectable, id }) {
     <div className="px-4 py-3 bg-white border-2 border-blue-500 rounded-lg shadow-lg min-w-[120px]">
       <Handle
         type="target"
-        position={Position.Top}
+        position={Position.Left}
         isConnectable={isConnectable}
         className="w-3 h-3 !bg-blue-500"
       />
@@ -57,7 +57,7 @@ function NumberNode({ data, isConnectable, id }) {
       </div>
       <Handle
         type="source"
-        position={Position.Bottom}
+        position={Position.Right}
         isConnectable={isConnectable}
         className="w-3 h-3 !bg-blue-500"
       />

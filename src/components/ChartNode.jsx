@@ -113,9 +113,9 @@ function ChartNode({ data, isConnectable }) {
         <Handle
           key={`input-${i}`}
           type="target"
-          position={Position.Top}
+          position={Position.Left}
           id={`input-${i}`}
-          style={{ left: `${20 + i * 15}%` }}
+          style={{ top: `${20 + i * 15}%` }}
           isConnectable={isConnectable}
           className="w-3 h-3 !bg-green-500"
         />

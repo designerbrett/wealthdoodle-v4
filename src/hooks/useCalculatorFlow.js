@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react'
 import { useNodesState, useEdgesState, addEdge } from '@xyflow/react'
+import { useUndoRedo } from './useUndoRedo'
 
 const calculateOperatorResult = (operator, inputValues) => {
   if (inputValues.length < 2) {
@@ -71,12 +72,43 @@ const getChartInputData = (node, edges, nodes) => {
 }
 
 export const useCalculatorFlow = () => {
-  const [nodes, setNodes, onNodesChange] = useNodesState([])
-  const [edges, setEdges, onEdgesChange] = useEdgesState([])
+  const [nodes, setNodes, onNodesChangeBase] = useNodesState([])
+  const [edges, setEdges, onEdgesChangeBase] = useEdgesState([])
+  const { takeSnapshot, undo, redo, canUndo, canRedo } = useUndoRedo()
+
+  // Wrap onNodesChange to handle undo for deletions and movements
+  const onNodesChange = useCallback(
+    (changes) => {
+      // Take snapshot before node removal or drag end
+      const shouldSnapshot = changes.some(
+        (change) => change.type === 'remove' || (change.type === 'position' && change.dragging === false)
+      )
+      if (shouldSnapshot) {
+        takeSnapshot(nodes, edges)
+      }
+      onNodesChangeBase(changes)
+    },
+    [onNodesChangeBase, takeSnapshot, nodes, edges],
+  )
+
+  // Wrap onEdgesChange to handle undo for edge deletions
+  const onEdgesChange = useCallback(
+    (changes) => {
+      const shouldSnapshot = changes.some((change) => change.type === 'remove')
+      if (shouldSnapshot) {
+        takeSnapshot(nodes, edges)
+      }
+      onEdgesChangeBase(changes)
+    },
+    [onEdgesChangeBase, takeSnapshot, nodes, edges],
+  )
 
   const onConnect = useCallback(
-    (params) => setEdges((eds) => addEdge(params, eds)),
-    [setEdges],
+    (params) => {
+      takeSnapshot(nodes, edges)
+      setEdges((eds) => addEdge(params, eds))
+    },
+    [setEdges, takeSnapshot, nodes, edges],
   )
 
   // Calculate operator node results and update chart data based on connections
@@ -119,6 +151,7 @@ export const useCalculatorFlow = () => {
   }, [edges, nodes, setNodes])
 
   const addNumberNode = useCallback(() => {
+    takeSnapshot(nodes, edges)
     const nodeId = `${Date.now()}`
     const newNode = {
       id: nodeId,
@@ -128,6 +161,7 @@ export const useCalculatorFlow = () => {
         label: 'Number',
         value: 0,
         onChange: (value) => {
+          takeSnapshot(nodes, edges)
           setNodes((nds) =>
             nds.map((n) =>
               n.id === nodeId ? { ...n, data: { ...n.data, value } } : n
@@ -135,6 +169,7 @@ export const useCalculatorFlow = () => {
           )
         },
         onLabelChange: (label) => {
+          takeSnapshot(nodes, edges)
           setNodes((nds) =>
             nds.map((n) =>
               n.id === nodeId ? { ...n, data: { ...n.data, label } } : n
@@ -144,9 +179,10 @@ export const useCalculatorFlow = () => {
       },
     }
     setNodes((nds) => [...nds, newNode])
-  }, [setNodes])
+  }, [setNodes, takeSnapshot, nodes, edges])
 
   const addOperatorNode = useCallback(() => {
+    takeSnapshot(nodes, edges)
     const nodeId = `${Date.now()}`
     const newNode = {
       id: nodeId,
@@ -156,6 +192,7 @@ export const useCalculatorFlow = () => {
         label: 'Operator',
         operator: '+',
         onOperatorChange: (operator) => {
+          takeSnapshot(nodes, edges)
           setNodes((nds) =>
             nds.map((n) =>
               n.id === nodeId ? { ...n, data: { ...n.data, operator } } : n
@@ -163,6 +200,7 @@ export const useCalculatorFlow = () => {
           )
         },
         onLabelChange: (label) => {
+          takeSnapshot(nodes, edges)
           setNodes((nds) =>
             nds.map((n) =>
               n.id === nodeId ? { ...n, data: { ...n.data, label } } : n
@@ -172,9 +210,10 @@ export const useCalculatorFlow = () => {
       },
     }
     setNodes((nds) => [...nds, newNode])
-  }, [setNodes])
+  }, [setNodes, takeSnapshot, nodes, edges])
 
   const addChartNode = useCallback(() => {
+    takeSnapshot(nodes, edges)
     const nodeId = `${Date.now()}`
     const newNode = {
       id: nodeId,
@@ -186,6 +225,7 @@ export const useCalculatorFlow = () => {
         inputValues: [],
         inputLabels: [],
         onChartTypeChange: (chartType) => {
+          takeSnapshot(nodes, edges)
           setNodes((nds) =>
             nds.map((n) =>
               n.id === nodeId ? { ...n, data: { ...n.data, chartType } } : n
@@ -193,6 +233,7 @@ export const useCalculatorFlow = () => {
           )
         },
         onLabelChange: (label) => {
+          takeSnapshot(nodes, edges)
           setNodes((nds) =>
             nds.map((n) =>
               n.id === nodeId ? { ...n, data: { ...n.data, label } } : n
@@ -202,7 +243,15 @@ export const useCalculatorFlow = () => {
       },
     }
     setNodes((nds) => [...nds, newNode])
-  }, [setNodes])
+  }, [setNodes, takeSnapshot, nodes, edges])
+
+  const handleUndo = useCallback(() => {
+    undo(nodes, edges, setNodes, setEdges)
+  }, [undo, nodes, edges, setNodes, setEdges])
+
+  const handleRedo = useCallback(() => {
+    redo(nodes, edges, setNodes, setEdges)
+  }, [redo, nodes, edges, setNodes, setEdges])
 
   return {
     nodes,
@@ -213,5 +262,9 @@ export const useCalculatorFlow = () => {
     addNumberNode,
     addOperatorNode,
     addChartNode,
+    undo: handleUndo,
+    redo: handleRedo,
+    canUndo,
+    canRedo,
   }
 }

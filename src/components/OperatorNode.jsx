@@ -25,17 +25,17 @@ function OperatorNode({ data, isConnectable, id }) {
     <div className="px-4 py-3 bg-white border-2 border-purple-500 rounded-lg shadow-lg min-w-[120px]">
       <Handle
         type="target"
-        position={Position.Top}
+        position={Position.Left}
         id="input-a"
-        style={{ left: '30%' }}
+        style={{ top: '30%' }}
         isConnectable={isConnectable}
         className="w-3 h-3 !bg-purple-500"
       />
       <Handle
         type="target"
-        position={Position.Top}
+        position={Position.Left}
         id="input-b"
-        style={{ left: '70%' }}
+        style={{ top: '70%' }}
         isConnectable={isConnectable}
         className="w-3 h-3 !bg-purple-500"
       />
@@ -74,7 +74,7 @@ function OperatorNode({ data, isConnectable, id }) {
       </div>
       <Handle
         type="source"
-        position={Position.Bottom}
+        position={Position.Right}
         isConnectable={isConnectable}
         className="w-3 h-3 !bg-purple-500"
       />
